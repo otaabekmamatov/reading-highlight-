@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rasm belgilagich</title>
+<meta name="claude:search" content="Rasm ustida ishlaydigan belgilash vositasi. Rasm yuklanadi yoki nusxalab qo‘yiladi, so‘zlar sariq rangda highlight qilinadi, qalam bilan chizish, matn yozish, o‘chirish va zoom bor. Bir loyihaga bir nechta rasm qo‘shsa bo‘ladi. Rasm annotatsiya va OCR matn belgilagichga o‘xshaydi.">
+<style>
+:root{color-scheme:light;--bg:#f3f4f8;--panel:#fff;--ink:#161b2e;--mute:#64708a;--line:#dde1ec;--acc:#4f46e5;--accs:#eef0ff;--stage:#e4e7ef}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1220;--panel:#171c2e;--ink:#eef0f8;--mute:#94a0ba;--line:#2a3150;--acc:#8b93ff;--accs:#252b52;--stage:#0b0e1a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1220;--panel:#171c2e;--ink:#eef0f8;--mute:#94a0ba;--line:#2a3150;--acc:#8b93ff;--accs:#252b52;--stage:#0b0e1a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template:56px minmax(0,1fr)/62px minmax(0,1fr) 320px;grid-template-areas:"top top top" "tools stage side"}
+.top{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px;color:var(--acc)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:500;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--accs)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{opacity:.9}
+.btn select{border:0;background:transparent;font:inherit;color:inherit;outline:0;cursor:pointer}
+.tools{grid-area:tools;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;background:var(--panel);border-right:1px solid var(--line)}
+.tools [data-t]{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer}
+.tools [data-t]:hover{background:var(--accs)}
+.tools [data-t][aria-pressed=true]{background:var(--acc);color:#fff}
+.tools hr{width:28px;border:0;border-top:1px solid var(--line);margin:6px 0}
+#pal{display:grid;grid-template-columns:repeat(2,18px);gap:7px}
+.sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);padding:0;cursor:pointer}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{grid-area:stage;position:relative;min-width:0;min-height:0}
+#stage{position:absolute;inset:0;overflow:auto;background:var(--stage);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px}
+#sheet{min-width:100%;min-height:100%;width:max-content;display:grid;place-items:center;padding:24px}
+canvas{display:block;background:#fff;box-shadow:0 6px 28px rgba(10,15,40,.28);border-radius:2px;touch-action:none}
+[data-tool=hl] canvas,[data-tool=txt] canvas{cursor:text}[data-tool=pen] canvas{cursor:crosshair}[data-tool=erase] canvas{cursor:cell}
+[data-tool=pan] canvas,#stage.grab,#stage.grab canvas{cursor:grab}
+#stage.grabbing,#stage.grabbing canvas{cursor:grabbing}
+#empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;pointer-events:none}
+#empty div{pointer-events:auto;text-align:center;max-width:380px;padding:36px 28px;border:2px dashed var(--line);border-radius:16px;background:var(--panel)}
+#empty h2{margin:0 0 6px;font-size:20px}#empty p{margin:0 0 18px;color:var(--mute)}
+#zb{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 10px;max-width:calc(100% - 16px);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(10,15,40,.2)}
+#zb button{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:18px;cursor:pointer;flex:none}
+#zb button:hover{background:var(--accs)}
+#zb button.fit{width:auto;padding:0 10px;font-size:13px}
+#zv{width:58px;text-align:center;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px}
+#zr{width:120px;min-width:56px;accent-color:var(--acc)}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;max-width:90%;pointer-events:none}
+.side{grid-area:side;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:18px}
+h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+h3 small{background:var(--accs);color:var(--acc);border-radius:10px;padding:1px 8px;margin-left:4px}
+.th{display:grid;grid-template-columns:56px 1fr 10px auto;gap:8px;align-items:center;padding:6px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+.th:hover{background:var(--bg)}.th.on{background:var(--accs);border-color:var(--acc)}
+.th img{width:56px;height:40px;object-fit:cover;border-radius:6px;background:#fff;border:1px solid var(--line)}
+.th button{border:0;background:transparent;color:var(--mute);cursor:pointer;padding:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa3b8}
+.dot[data-s=run]{background:#f59e0b}.dot[data-s=done]{background:#16a34a}.dot[data-s=err]{background:#e5322d}
+#list:empty::before{content:"Hali rasm yo‘q";color:var(--mute)}
+.fl{display:flex;flex-direction:column;gap:4px;color:var(--mute);margin-bottom:8px}
+.fl select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px}
+progress{width:100%;height:6px;accent-color:var(--acc)}
+#ostat{color:var(--mute);margin:6px 0}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#chips span{background:#fff3a6;color:#3d3300;border-radius:6px;padding:2px 8px}
+#chips:empty::before{content:"Hali so‘z belgilanmagan";color:var(--mute)}
+summary{cursor:pointer;color:var(--mute)}
+#all{width:100%;min-height:140px;margin-top:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.ti{position:fixed;z-index:50;background:rgba(255,255,255,.92);border:1px dashed;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);outline:0;padding:0 4px;font-family:system-ui,sans-serif}
+@media(max-width:860px){.app{grid-template:auto auto minmax(0,1fr) 38vh/minmax(0,1fr);grid-template-areas:"top" "tools" "stage" "side"}
+.top{flex-wrap:wrap;padding:8px}.tools{flex-direction:row;padding:6px;border-right:0;border-bottom:1px solid var(--line)}
+.tools hr{display:none}#pal{display:flex}.side{border-left:0;border-top:1px solid var(--line)}#zb{gap:4px;padding:5px 8px}#zr{width:64px}#zv{width:50px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 9h10M7 13h6"/></svg>Rasm belgilagich</div>
+  <span class="sp"></span>
+  <label class="btn">Format <select id="fmt"><option value="0">Avtomatik</option><option>16:9</option><option>4:3</option><option>1:1</option><option>9:16</option></select></label>
+  <button class="btn" id="paste" title="Buferdan rasm qo‘yish (Ctrl+V)">Qo‘yish</button>
+  <label class="btn pri">＋ Rasm qo‘shish<input id="file" type="file" accept="image/*" multiple hidden></label>
+  <button class="btn" id="undo" title="Bekor qilish (Ctrl+Z)">Bekor qilish</button>
+  <button class="btn" id="redoBtn" title="Qaytarish (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Qaytarish">↷</button>
+  <button class="btn" id="save" title="PNG sifatida yuklab olish">Saqlash</button>
+</header>
+<nav class="tools" id="tools" aria-label="Asboblar">
+  <button data-t="hl" title="Belgilash / Highlight (H)" aria-label="Highlight"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+  <button data-t="pen" title="Qalam (P)" aria-label="Qalam"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+  <button data-t="txt" title="Matn (T)" aria-label="Matn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></button>
+  <button data-t="erase" title="O‘chirg‘ich — belgini bosib o‘chirish (E)" aria-label="O‘chirg‘ich"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+  <button data-t="pan" title="Surish — rasmni sudrab surish (V yoki Space)" aria-label="Surish"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
+  <hr><div id="pal" title="Qalam va matn rangi"></div>
+</nav>
+<div class="wrap">
+  <main id="stage" data-tool="hl"><div id="sheet" hidden><canvas id="cv"></canvas></div></main>
+  <div id="empty"><div><h2>Rasm qo‘shing</h2><p>Rasmni bu yerga tashlang, Ctrl+V bilan qo‘ying yoki tugma orqali tanlang. Bir nechta rasm qo‘shsa bo‘ladi.</p>
+    <label class="btn pri">＋ Rasm tanlash<input id="file2" type="file" accept="image/*" multiple hidden></label></div></div>
+  <div id="zb" hidden><button id="zout" title="Kichraytirish (-)" aria-label="Kichraytirish">−</button><input id="zr" type="range" min="-3" max="2.08" step="0.01" aria-label="Zoom"><button id="zin" title="Kattalashtirish (+)" aria-label="Kattalashtirish">+</button><input id="zv" value="100%" aria-label="Zoom foizi"><button class="fit" id="z1" title="100% haqiqiy o‘lcham (1)">1:1</button><button class="fit" id="zfit" title="Ekranga sig‘dirish (0)">Sig‘dirish</button></div>
+  <div id="toast" hidden></div>
+</div>
+<aside class="side">
+  <section><h3>Rasmlar</h3><div id="list"></div></section>
+  <section><h3>Matn o‘qish</h3>
+    <label class="fl">Rasmdagi til<select id="lang"><option value="uzb+eng">O‘zbek (lotin) + ingliz</option><option value="uzb_cyrl+rus">O‘zbek (kirill) + rus</option><option value="rus+eng">Rus + ingliz</option><option value="eng">Ingliz</option></select></label>
+    <progress id="bar" max="1" hidden></progress><div id="ostat"></div><button class="btn" id="retry" hidden>Qayta o‘qish</button></section>
+  <section><h3>Belgilangan so‘zlar <small id="cnt">0</small></h3><div id="chips"></div><button class="btn" id="copy">Nusxalash</button></section>
+  <details><summary>Rasmdagi barcha matn</summary><textarea id="all" readonly></textarea></details>
+</aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const HL='#ffe14a',COLS=['#e5322d','#f59e0b','#16a34a','#2563eb','#7c3aed','#111827','#ffffff'];
+let items=[],cur=null,tool='hl',col=COLS[0],space=false,prog=null,uid=0,hlText=[],drag=null,start=null,tmp=null,W=null,WL='',busy=false,activeTi=null;
+const say=t=>{const m=$('toast');m.textContent=t;m.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>m.hidden=true,3500)};
+
+// Asboblar va ranglar
+$('pal').innerHTML=COLS.map((c,i)=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="Rang ${i+1}" aria-pressed="${i==0}"></button>`).join('');
+$('pal').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;col=b.dataset.c;[...$('pal').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+function setTool(t){if(t)tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tool));stage.dataset.tool=tool}
+$('tools').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;setTool(tool===t&&t!=='pan'?'pan':t)};
+
+// Rasm qo‘shish va formatlash (kesilmaydi, oq hoshiya qo‘shiladi)
+function shiftMarks(it,dx,dy){
+  if(!dx&&!dy)return;
+  it.words.forEach(w=>{if(w.bbox){w.bbox.x0+=dx;w.bbox.x1+=dx;w.bbox.y0+=dy;w.bbox.y1+=dy}});
+  const seen=new Set();
+  [it.marks,...it.undo,...it.redo].forEach(arr=>arr.forEach(m=>{
+    if(seen.has(m))return;seen.add(m);
+    if(m.t){m.x+=dx;m.y+=dy}else if(m.p){m.p.forEach(q=>{q.x+=dx;q.y+=dy})}else if(m.r){m.r[0]+=dx;m.r[1]+=dy}
+  }));
+}
+function frame(it){
+  const w=it.raw.width,h=it.raw.height;let CW=w,CH=h;const f=$('fmt').value;
+  if(f!=='0'){const[a,b]=f.split(':').map(Number);CW=Math.round(Math.max(w,h*a/b));CH=Math.round(Math.max(h,w*b/a))}
+  const ox=(CW-w)>>1,oy=(CH-h)>>1,dx=ox-(it.ox||0),dy=oy-(it.oy||0);
+  const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,CW,CH);x.drawImage(it.raw,ox,oy);
+  const t=document.createElement('canvas'),k=140/Math.max(CW,CH);
+  t.width=Math.max(1,Math.round(CW*k));t.height=Math.max(1,Math.round(CH*k));
+  t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  it.src=c;it.th=t.toDataURL('image/jpeg',.7);it.ox=ox;it.oy=oy;
+  shiftMarks(it,dx,dy);
+}
+$('fmt').onchange=()=>{
+  if(!cur)return;
+  frame(cur);cv.width=cur.src.width;cv.height=cur.src.height;
+  cur.autoFit?fitZ(cur):applyZ();draw();ui();
+};
+async function add(files){
+  const fs=[...files].filter(f=>f&&f.type.startsWith('image/'));
+  if(!fs.length)return say('Rasm topilmadi.');
+  let added=0;
+  for(const f of fs){
+    try{
+      const raw=await createImageBitmap(f);
+      const it={id:++uid,name:'Rasm '+uid,raw,src:null,th:'',ox:0,oy:0,words:[],text:'',marks:[],undo:[],redo:[],ocr:'wait',gen:0,zoom:0,autoFit:true,sx:0,sy:0};
+      frame(it);items.push(it);added++;
+    }catch(e){say('Rasmni ochib bo‘lmadi.')}
+  }
+  if(added){pick(items[items.length-1]);ocrRun()}
+}
+function pick(it){
+  if(activeTi)activeTi.end(1);
+  if(cur){cur.sx=stage.scrollLeft;cur.sy=stage.scrollTop}
+  cur=it;$('empty').hidden=!!it;$('sheet').hidden=!it;$('zb').hidden=!it;
+  if(it){cv.width=it.src.width;cv.height=it.src.height;it.zoom?applyZ():fitZ(it);stage.scrollLeft=it.sx;stage.scrollTop=it.sy;draw()}
+  else $('all').closest('details').open=false;
+  ui();
+}
+function del(it){const i=items.indexOf(it);items.splice(i,1);if(it===cur)pick(items[i]||items[i-1]||null);else ui()}
+
+// Zoom va aylantirish
+function applyZ(){cv.style.width=cur.src.width*cur.zoom+'px';cv.style.height=cur.src.height*cur.zoom+'px';$('zv').value=Math.round(cur.zoom*100)+'%';$('zr').value=Math.log(cur.zoom)}
+function fitZ(it){
+  it.autoFit=true;
+  it.zoom=Math.max(.05,Math.min(4,(stage.clientWidth-48)/it.src.width,(stage.clientHeight-48)/it.src.height));
+  applyZ();stage.scrollLeft=stage.scrollTop=0;
+}
+function zoomTo(z,x,y){
+  if(!cur)return;cur.autoFit=false;
+  const b=stage.getBoundingClientRect();if(x==null){x=b.left+b.width/2;y=b.top+b.height/2}
+  const r=cv.getBoundingClientRect(),fx=(x-r.left)/r.width,fy=(y-r.top)/r.height;
+  cur.zoom=Math.min(8,Math.max(.05,z));applyZ();
+  const n=cv.getBoundingClientRect();stage.scrollLeft+=n.left+fx*n.width-x;stage.scrollTop+=n.top+fy*n.height-y;
+}
+stage.addEventListener('wheel',e=>{
+  if(!cur)return;
+  const d=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  if(e.ctrlKey||e.metaKey||e.altKey){
+    e.preventDefault();
+    zoomTo(cur.zoom*Math.exp(-d*(e.ctrlKey?.01:.004)),e.clientX,e.clientY);
+  }else if(e.shiftKey){
+    e.preventDefault();stage.scrollLeft+=d;
+  }
+},{passive:false});
+addEventListener('resize',()=>{if(cur&&cur.autoFit)fitZ(cur)});
+$('zin').onclick=()=>cur&&zoomTo(cur.zoom*1.25);
+$('zout').onclick=()=>cur&&zoomTo(cur.zoom/1.25);
+$('zr').oninput=e=>cur&&zoomTo(Math.exp(+e.target.value));
+$('z1').onclick=()=>cur&&zoomTo(1);
+$('zfit').onclick=()=>cur&&fitZ(cur);
+$('zv').onfocus=e=>e.target.select();
+$('zv').onchange=e=>{const n=parseFloat(e.target.value);if(cur&&n>0)zoomTo(n/100);if(cur)e.target.value=Math.round(cur.zoom*100)+'%'};
+$('zv').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+
+// Chizish, o‘chirish va tarix
+function commit(it,fn){it.undo.push(it.marks.slice());it.redo=[];fn()}
+function paint(m){
+  ctx.save();
+  if(m.t){ctx.fillStyle=m.c;ctx.font=Math.max(16,cv.width/35)+'px system-ui,sans-serif';ctx.textBaseline='middle';ctx.fillText(m.t,m.x,m.y)}
+  else if(m.p){
+    const lw=Math.max(3,cv.width/300);
+    if(m.p.length===1){ctx.fillStyle=m.c;ctx.beginPath();ctx.arc(m.p[0].x,m.p[0].y,lw/2,0,Math.PI*2);ctx.fill()}
+    else{ctx.strokeStyle=m.c;ctx.lineWidth=lw;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();m.p.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke()}
+  }else{
+    ctx.globalCompositeOperation='multiply';ctx.fillStyle=HL;
+    if(m.r)ctx.fillRect(...m.r);
+    else for(let i=m.a;i<=m.b;i++){
+      const b=cur.words[i]?.bbox;if(!b)continue;const n=cur.words[i+1]?.bbox;
+      const right=i<m.b&&n&&n.y0<b.y1&&n.x0>=b.x1?n.x0:b.x1;
+      ctx.fillRect(b.x0,b.y0,right-b.x0,b.y1-b.y0);
+    }
+  }
+  ctx.restore();
+}
+function draw(){if(!cur)return;ctx.drawImage(cur.src,0,0);cur.marks.forEach(paint);if(tmp)paint(tmp)}
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+function nearest(p){
+  let best=-1,bd=Infinity;
+  cur.words.forEach((w,i)=>{const b=w.bbox,dx=Math.max(b.x0-p.x,0,p.x-b.x1),dy=Math.max(b.y0-p.y,0,p.y-b.y1),d=dx+dy*3;if(d<bd){bd=d;best=i}});
+  return bd<cv.width*.06?best:-1;
+}
+function distSeg(p,a,b){
+  const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy;
+  if(!l2)return Math.hypot(p.x-a.x,p.y-a.y);
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.y-a.y)*vy)/l2));
+  return Math.hypot(p.x-(a.x+t*vx),p.y-(a.y+t*vy));
+}
+function hitMark(m,p){
+  const tol=Math.max(10,cv.width/80);
+  if(m.t){
+    const sz=Math.max(16,cv.width/35);
+    ctx.save();ctx.font=sz+'px system-ui,sans-serif';const w=ctx.measureText(m.t).width;ctx.restore();
+    return p.x>=m.x-4&&p.x<=m.x+w+4&&p.y>=m.y-sz*.65&&p.y<=m.y+sz*.65;
+  }
+  if(m.p){
+    if(m.p.length===1)return Math.hypot(p.x-m.p[0].x,p.y-m.p[0].y)<=tol;
+    for(let i=1;i<m.p.length;i++)if(distSeg(p,m.p[i-1],m.p[i])<=tol)return true;
+    return false;
+  }
+  if(m.r){
+    const x=Math.min(m.r[0],m.r[0]+m.r[2]),y=Math.min(m.r[1],m.r[1]+m.r[3]);
+    return p.x>=x-tol/2&&p.x<=x+Math.abs(m.r[2])+tol/2&&p.y>=y-tol/2&&p.y<=y+Math.abs(m.r[3])+tol/2;
+  }
+  for(let i=m.a;i<=m.b;i++){const b=cur.words[i]?.bbox;if(b&&p.x>=b.x0-tol/2&&p.x<=b.x1+tol/2&&p.y>=b.y0-tol/2&&p.y<=b.y1+tol/2)return true}
+  return false;
+}
+function eraseAt(p){
+  for(let i=cur.marks.length-1;i>=0;i--){
+    if(hitMark(cur.marks[i],p)){commit(cur,()=>cur.marks.splice(i,1));draw();ui();return true}
+  }
+  return false;
+}
+function type(e,p){
+  const sb=stage.getBoundingClientRect(),k=cv.getBoundingClientRect().width/cv.width,sz=Math.max(16,cv.width/35)*k,c=col,it=cur,i=document.createElement('input');
+  const left=Math.max(sb.left+6,Math.min(e.clientX,sb.right-110)),top=Math.max(sb.top+6,Math.min(e.clientY-sz*.7,sb.bottom-sz*1.5));
+  const w=Math.max(96,Math.min(240,sb.right-left-8));
+  i.className='ti';i.setAttribute('aria-label','Rasmga matn');
+  i.style.cssText=`left:${left}px;top:${top}px;font-size:${sz}px;color:${c};border-color:${c};background:${c==='#ffffff'?'rgba(20,24,38,.9)':'rgba(255,255,255,.92)'};width:${w}px;height:${sz*1.4}px`;
+  let done=0;
+  const end=ok=>{if(done)return;done=1;if(activeTi&&activeTi.el===i)activeTi=null;const v=i.value.trim();i.remove();if(ok&&v){commit(it,()=>it.marks.push({t:v,x:p.x,y:p.y,c}));if(it===cur){draw();ui()}}};
+  activeTi={el:i,end};
+  i.onkeydown=ev=>{if(ev.key==='Enter')end(1);if(ev.key==='Escape')end(0)};
+  i.onblur=()=>end(1);document.body.appendChild(i);setTimeout(()=>i.focus());
+}
+// Surish rejimi, Space yoki o‘ng/o‘rta tugma bilan rasm suriladi
+stage.addEventListener('pointerdown',e=>{
+  if(!cur||e.target.closest('#zb'))return;
+  const sr=stage.getBoundingClientRect();
+  if(e.clientX>=sr.left+stage.clientWidth||e.clientY>=sr.top+stage.clientHeight)return;
+  if(activeTi)activeTi.end(1);
+  e.preventDefault();stage.setPointerCapture(e.pointerId);
+  if(e.button!==0||space||tool==='pan'||e.target!==cv){drag={x:e.clientX,y:e.clientY,l:stage.scrollLeft,t:stage.scrollTop};stage.classList.add('grab','grabbing');return}
+  const p=pos(e);
+  if(tool==='txt')return type(e,p);
+  if(tool==='erase'){start=1;eraseAt(p);return}
+  if(tool==='pen')tmp={p:[p],c:col};
+  else{const i=nearest(p);start=i<0?p:i;tmp=i<0?{r:[p.x,p.y,0,0]}:{a:i,b:i}}
+  draw();
+});
+stage.addEventListener('pointermove',e=>{
+  if(drag){stage.scrollLeft=drag.l-(e.clientX-drag.x);stage.scrollTop=drag.t-(e.clientY-drag.y);return}
+  if(tool==='erase'&&start){eraseAt(pos(e));return}
+  if(!tmp)return;const p=pos(e);
+  if(tmp.p)tmp.p.push(p);
+  else if(tmp.r)tmp.r=[start.x,start.y,p.x-start.x,p.y-start.y];
+  else{const i=nearest(p);if(i<0)return;tmp.a=Math.min(start,i);tmp.b=Math.max(start,i)}
+  draw();
+});
+const up=()=>{
+  drag=null;start=null;stage.classList.remove('grabbing');if(!space)stage.classList.remove('grab');
+  if(tmp&&cur){if(!(tmp.r&&Math.abs(tmp.r[2])<4&&Math.abs(tmp.r[3])<4))commit(cur,()=>cur.marks.push(tmp));tmp=null;ui()}
+  tmp=null;draw();
+};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+function undo(){if(!cur)return say('Avval rasm qo‘shing.');if(!cur.undo.length)return say('Bekor qiladigan amal yo‘q.');cur.redo.push(cur.marks.slice());cur.marks=cur.undo.pop();draw();ui()}
+function redoMark(){if(!cur)return say('Avval rasm qo‘shing.');if(!cur.redo.length)return say('Qaytaradigan amal yo‘q.');cur.undo.push(cur.marks.slice());cur.marks=cur.redo.pop();draw();ui()}
+$('undo').onclick=undo;$('redoBtn').onclick=redoMark;
+addEventListener('keydown',e=>{
+  const f=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  if(e.code==='Space'&&!f){space=true;stage.classList.add('grab');e.preventDefault()}
+  if((e.ctrlKey||e.metaKey)&&!f){
+    if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?redoMark():undo();return}
+    if(e.code==='KeyY'){e.preventDefault();redoMark();return}
+  }
+  if(!f&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const tm={KeyH:'hl',KeyP:'pen',KeyT:'txt',KeyE:'erase',KeyV:'pan'}[e.code];
+    if(tm){setTool(tm);return}
+    if(cur){
+      if(e.code==='Digit0'||e.code==='Numpad0'){e.preventDefault();fitZ(cur);return}
+      if(e.code==='Digit1'||e.code==='Numpad1'){e.preventDefault();zoomTo(1);return}
+      if(e.code==='Equal'||e.code==='NumpadAdd'){e.preventDefault();zoomTo(cur.zoom*1.25);return}
+      if(e.code==='Minus'||e.code==='NumpadSubtract'){e.preventDefault();zoomTo(cur.zoom/1.25);return}
+    }
+  }
+  const d={ArrowUp:[0,-80],ArrowDown:[0,80],ArrowLeft:[-80,0],ArrowRight:[80,0]}[e.key];
+  if(d&&!f&&cur){e.preventDefault();stage.scrollBy(d[0],d[1])}
+});
+addEventListener('keyup',e=>{if(e.code==='Space'){space=false;if(!drag)stage.classList.remove('grab')}});
+
+// So‘zlarni o‘qish (OCR): rasmlar navbat bilan o‘qiladi
+function progUi(){
+  const o=cur&&cur.ocr;
+  $('ostat').textContent=!cur?'':o==='wait'?'Navbatda…':o==='run'?(prog&&prog.status==='recognizing text'?'Matn o‘qilmoqda '+Math.round(prog.progress*100)+'%':'Tayyorlanmoqda… (birinchi marta biroz vaqt oladi)'):o==='done'?cur.words.length+' ta so‘z topildi':cur.err;
+  $('retry').hidden=o!=='err';$('bar').hidden=o!=='run';$('bar').value=(prog&&prog.progress)||0;
+}
+async function ocrRun(){
+  if(busy)return;busy=true;
+  for(;;){
+    const it=items.find(x=>x.ocr==='wait');if(!it)break;
+    const lang=$('lang').value,gen=it.gen;
+    it.ocr='run';prog=null;ui();
+    try{
+      if(typeof Tesseract==='undefined')throw new Error('lib');
+      if(!W||WL!==lang){if(W){try{await W.terminate()}catch{}}W=null;W=await Tesseract.createWorker(lang,1,{logger:m=>{prog=m;progUi()}});WL=lang}
+      const{data}=await W.recognize(it.src);
+      if(it.gen===gen&&$('lang').value===lang){it.words=data.words||[];it.text=data.text||'';it.ocr='done'}
+      else it.ocr='wait';
+    }catch(e){
+      if(W){try{await W.terminate()}catch{}}W=null;WL='';
+      it.ocr='err';
+      it.err=e.message==='lib'?'OCR kutubxonasi yuklanmadi. Internetni tekshirib, sahifani yangilang.':'So‘zlarni o‘qib bo‘lmadi. Internet va til ma’lumotlari yuklanishini tekshiring. Highlight asbobi bilan rasmning istalgan joyini qo‘lda belgilash mumkin.';
+    }
+    if(it===cur)draw();ui();
+  }
+  busy=false;
+}
+function redoOcr(){
+  if(!cur)return;
+  cur.gen++;cur.ocr='wait';cur.words=[];cur.text='';
+  cur.marks=cur.marks.filter(m=>m.a==null);cur.undo=[];cur.redo=[];
+  draw();ui();ocrRun();
+}
+$('lang').onchange=redoOcr;$('retry').onclick=redoOcr;
+
+// Yon panel
+function chips(){
+  const s=new Set();
+  if(cur)cur.marks.forEach(m=>{if(m.a!=null)for(let i=m.a;i<=m.b;i++)cur.words[i]&&s.add(i)});
+  hlText=[...s].sort((a,b)=>a-b).map(i=>cur.words[i].text);
+  $('chips').replaceChildren(...hlText.map(w=>{const x=document.createElement('span');x.textContent=w;return x}));
+  $('cnt').textContent=hlText.length;
+}
+function ui(){
+  $('list').replaceChildren(...items.map(it=>{
+    const d=document.createElement('div');d.className='th'+(it===cur?' on':'');
+    d.innerHTML='<img alt=""><b></b><span class="dot"></span><button aria-label="O‘chirish">✕</button>';
+    d.querySelector('img').src=it.th;d.querySelector('b').textContent=it.name;d.querySelector('.dot').dataset.s=it.ocr;
+    d.onclick=e=>e.target.closest('button')?del(it):pick(it);return d;
+  }));
+  progUi();
+  $('all').value=cur?cur.text||'':'';
+  chips();
+}
+$('copy').onclick=async()=>{
+  if(!cur)return say('Avval rasm qo‘shing.');
+  if(!hlText.length)return say('Hali so‘z belgilanmagan.');
+  try{await navigator.clipboard.writeText(hlText.join(' '));say('Nusxalandi.')}catch(e){say('Nusxalab bo‘lmadi.')}
+};
+$('save').onclick=async()=>{
+  if(!cur)return say('Avval rasm qo‘shing.');
+  const name=cur.name.replace(/\s+/g,'-').toLowerCase()+'.png';
+  const b=await new Promise(r=>cv.toBlob(r,'image/png'));
+  if(!b)return say('Saqlab bo‘lmadi.');
+  try{
+    const d=window.claude&&await window.claude.use('downloads');
+    if(d){await d.save({filename:name,data:b});return}
+  }catch(e){if(e&&e.code==='declined')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);
+};
+
+// Rasm kiritish usullari
+$('file').onchange=$('file2').onchange=e=>{add(e.target.files);e.target.value=''};
+addEventListener('paste',e=>{
+  const c=e.clipboardData;let fs=[...c.files];
+  if(!fs.length)fs=[...c.items].map(i=>i.kind==='file'?i.getAsFile():null);
+  fs=fs.filter(f=>f&&f.type.startsWith('image/'));
+  if(fs.length){e.preventDefault();add(fs.slice(0,1))}
+  else if(!/INPUT|TEXTAREA/.test(e.target.tagName))say('Nusxalash buferida rasm yo‘q.');
+},true);
+$('paste').onclick=async()=>{
+  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return add([new File([await it.getType(t)],'paste',{type:t})])}say('Nusxalash buferida rasm yo‘q.')}
+  catch(e){say('Brauzer ruxsat bermadi. Ctrl+V bosing.')}
+};
+document.body.ondragover=e=>e.preventDefault();
+document.body.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
+setTool('hl');pick(null);
+</script>
+</body>
+</html>
